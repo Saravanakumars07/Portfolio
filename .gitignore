@@ -1,0 +1,4 @@
+﻿node_modules
+dist
+.envgit push
+.env.local

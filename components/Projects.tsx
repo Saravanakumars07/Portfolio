@@ -1,12 +1,42 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { ExternalLink, Github, Play, X } from 'lucide-react';
-import { PROJECTS } from '../constants';
+import { PROJECTS, CATEGORIES } from '../constants';
 import { Project } from '../types';
 
-const CATEGORIES = ['All', 'Frontend', 'Backend', 'Full Stack', 'MERN', 'JavaScript', 'React'];
+const EXCLUDE_REPOS = [
+  'demo-2',
+  'portfolio',
+  'nftpreviewcard',
+  'xpagination',
+  'fetch-joke-application',
+  'square-circle-application',
+  'alphabets-application-with-backspace-key',
+];
+
+const IMAGE_MAP: Record<string, string> = {
+  'github-and-display': 'https://images.unsplash.com/photo-1618401471353-b98afee0b2eb?w=800&q=80&auto=format&fit=crop',
+  'github-and-display.': 'https://images.unsplash.com/photo-1618401471353-b98afee0b2eb?w=800&q=80&auto=format&fit=crop',
+  'public-holidays': 'https://images.unsplash.com/photo-1506784983877-45594efa4cbe?w=800&q=80&auto=format&fit=crop',
+  'countrie': 'https://images.unsplash.com/photo-1521295121783-8a321d551ad2?w=800&q=80&auto=format&fit=crop',
+  'parity-application': 'https://images.unsplash.com/photo-1635372722656-389f87a94b37?w=800&q=80&auto=format&fit=crop',
+  'add-to-list-application': 'https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=800&q=80&auto=format&fit=crop',
+  'table-data-applicaiton': 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&q=80&auto=format&fit=crop',
+  'xintrosection': 'https://images.unsplash.com/photo-1467232004584-a241de8bcf5d?w=800&q=80&auto=format&fit=crop',
+  'xmultistep': 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&q=80&auto=format&fit=crop',
+  'xorder_summary': 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&q=80&auto=format&fit=crop',
+  'classcomp': 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800&q=80&auto=format&fit=crop',
+  'countriessearch': 'https://images.unsplash.com/photo-1521295121783-8a321d551ad2?w=800&q=80&auto=format&fit=crop',
+  'calculator': 'https://images.unsplash.com/photo-1554224154-26032ffc0d07?w=800&q=80&auto=format&fit=crop',
+  'xstates': 'https://images.unsplash.com/photo-1524661136-423995f22d0b?w=800&q=80&auto=format&fit=crop',
+  'xcounter': 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=800&q=80&auto=format&fit=crop',
+  'xdisplay-name': 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&q=80&auto=format&fit=crop',
+};
+const getImage = (name: string) =>
+  IMAGE_MAP[name.toLowerCase()] ||
+  'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80&auto=format&fit=crop';
 
 const Projects: React.FC = () => {
-  const [activeFilter, setActiveFilter] = useState('All');
+  const [activeFilter, setActiveFilter] = useState<string>('All');
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [githubProjects, setGithubProjects] = useState<Project[]>([]);
 
@@ -15,28 +45,31 @@ const Projects: React.FC = () => {
       .then(res => res.json())
       .then((repos: any[]) => {
         if (!Array.isArray(repos)) return;
-        setGithubProjects(repos.filter(r => !r.fork).map(repo => ({
-          id: String(repo.id),
-          title: repo.name.replace(/[-_]/g, " "),
-          category: ["Full Stack", "JavaScript"],
-          description: repo.description || "GitHub project by Saravanakumar S",
-          tech: [repo.language || "JavaScript"],
-          image: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800",
-          githubLink: repo.html_url,
-          liveLink: repo.homepage || undefined,
-        })));
+        setGithubProjects(repos
+          .filter(r => !r.fork)
+          .filter(r => !EXCLUDE_REPOS.includes(r.name.toLowerCase()))
+          .map(repo => ({
+            id: String(repo.id),
+            title: repo.name.replace(/[-_]/g, " "),
+            category: ["Frontend", "JavaScript"],
+            description: repo.description || "GitHub project by Saravanakumar S",
+            tech: [repo.language || "JavaScript"],
+            image: getImage(repo.name),
+            githubLink: repo.html_url,
+            liveLink: repo.homepage || undefined,
+          })));
       })
       .catch(() => setGithubProjects([]));
   }, []);
 
   const allProjects = useMemo(() => [
     ...PROJECTS,
-    ...githubProjects.filter(g => !PROJECTS.some(p => p.githubLink === g.githubLink))
+    ...githubProjects.filter(g => !PROJECTS.some(p => p.githubLink.toLowerCase() === g.githubLink.toLowerCase()))
   ], [githubProjects]);
 
   const filteredProjects = useMemo(() => {
     if (activeFilter === 'All') return allProjects;
-    return allProjects.filter(p => p.category.includes(activeFilter));
+    return allProjects.filter(p => p.category.includes(activeFilter as any));
   }, [activeFilter, allProjects]);
 
   useEffect(() => {
@@ -60,7 +93,7 @@ const Projects: React.FC = () => {
           {filteredProjects.map(project => (
             <div key={project.id} className="bg-white dark:bg-slate-800 rounded-xl overflow-hidden shadow-lg border border-slate-100 dark:border-slate-700 flex flex-col group">
               <div className="relative h-56 overflow-hidden">
-                <img src={project.image} alt={project.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                <img src={project.image} alt={project.title} loading="lazy" onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80&auto=format&fit=crop'; }} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                 <div className="absolute top-4 left-4 bg-white/90 px-3 py-1 rounded-full text-xs font-bold text-indigo-600">{project.category[0]}</div>
               </div>
               <div className="p-6 flex-1 flex flex-col">
